@@ -26,5 +26,5 @@
     "@types/react-dom": "18.3.0",
     "typescript": "5.5.4"
   },
-  "description": "Client-only Plasmmer Accounts starter using WaaP SDK 2.4.2 and Next.js 15.5.29 static export with CDP x402 peer dependencies"
+  "description": "Client-only Plasmmer Accounts starter using WaaP SDK 2.4.2 and Next.js 15.5.29 static export with declared CDP x402 peer dependencies"
 }
