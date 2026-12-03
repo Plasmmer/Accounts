@@ -99,6 +99,20 @@ export function WaaPProvider({ children }: { children: React.ReactNode }) {
       await refreshBootstrap(accounts[0]);
     } catch (cause) {
       if (!mountedRef.current) return;
+
+      const authenticationCompleted =
+        Boolean(cause) &&
+        typeof cause === 'object' &&
+        'authenticationCompleted' in cause &&
+        (cause as { authenticationCompleted?: unknown }).authenticationCompleted === true;
+
+      if (authenticationCompleted) {
+        authenticatedRef.current = true;
+        setStatus('authenticated');
+        setError(cause instanceof Error ? cause.message : 'WaaP authenticated, but wallet retrieval failed');
+        return;
+      }
+
       setStatus('error');
       setError(cause instanceof Error ? cause.message : 'WaaP authentication failed');
     }
