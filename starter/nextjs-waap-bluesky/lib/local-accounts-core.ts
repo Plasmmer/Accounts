@@ -80,13 +80,14 @@ function readRecords(storage: LocalAccountStorage, createId: () => string, now: 
     }
 
     const isCanonicalKey = storedKey === address;
-    const hasAccountId = typeof value.accountId === 'string' && value.accountId.trim().length > 0;
+    const storedAccountId = typeof value.accountId === 'string' ? value.accountId : '';
+    const hasAccountId = storedAccountId.trim().length > 0;
     const createdAt = isValidTimestamp(value.createdAt) ? value.createdAt : now();
     const updatedAt = isValidTimestamp(value.updatedAt) ? value.updatedAt : createdAt;
 
     // Older versions stored one record under a provider-method key such as
     // "waap". Never carry that potentially shared ID into an address record.
-    const accountId = isCanonicalKey && hasAccountId ? value.accountId : createId();
+    const accountId = isCanonicalKey && hasAccountId ? storedAccountId : createId();
 
     const candidate: LocalAccountRecord = {
       accountId,
