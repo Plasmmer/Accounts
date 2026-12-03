@@ -136,11 +136,18 @@ export function bootstrapAccountForAddress(address: string): AccountBootstrapRes
   return localBootstrapByAddress(address);
 }
 
-/** Opens WaaP's authentication UI through the SDK 2.x EIP-1193 provider. */
+/** Opens WaaP's interactive login UI, then retrieves its EVM account. */
 export async function connectWaaP(): Promise<string[]> {
   const waap = ensureWaaP();
 
   try {
+    // WaaP's documented interactive flow is login() followed by
+    // eth_requestAccounts. A null login type means the user cancelled.
+    const loginType = await waap.login();
+    if (!loginType) {
+      return [];
+    }
+
     const result = await waap.request({ method: 'eth_requestAccounts' });
     if (!Array.isArray(result)) {
       throw new Error('WaaP returned an unexpected account response');
