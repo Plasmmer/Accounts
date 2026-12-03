@@ -1,10 +1,8 @@
 import { initWaaP } from '@human.tech/waap-sdk';
 import type { AuthenticationMethod, SocialProvider } from '@human.tech/waap-interface-core';
+import { bootstrapLocalAccount } from './local-accounts-core';
 
 let initialized = false;
-
-const LOCAL_ACCOUNTS_KEY = 'plasmmer.accounts.v0.local';
-const EVM_ADDRESS_PATTERN = /^0x[a-fA-F0-9]{40}$/;
 
 export type AccountBootstrapResponse = {
   /** Browser-local identifier. It is not a globally registered Plasmmer ID. */
@@ -23,13 +21,6 @@ export type AccountBootstrapResponse = {
     createdAt: string;
     updatedAt: string;
   };
-};
-
-type LocalAccountRecord = {
-  accountId: string;
-  address: string;
-  createdAt: string;
-  updatedAt: string;
 };
 
 type WaaPEventProvider = {
@@ -79,17 +70,16 @@ export function getWaaPProvider(): WaaPEventProvider {
   return ensureWaaP() as unknown as WaaPEventProvider;
 }
 
-function normalizeAddress(address: string) {
-  if (!EVM_ADDRESS_PATTERN.test(address)) {
-    throw new Error('WaaP returned an invalid EVM address');
-  }
-
-  return address.toLowerCase();
-}
-
 /** Generate a collision-resistant ID local to this browser profile. */
 function makeLocalAccountId() {
+  if (typeof window === 'undefined') {
+    throw new Error('Local account IDs can only be generated in the browser');
+  }
+
   const cryptoApi = window.crypto;
+  if (!cryptoApi || typeof cryptoApi.getRandomValues !== 'function') {
+    throw new Error('Secure random number generation is unavailable in this browser');
+  }
 
   if (typeof cryptoApi.randomUUID === 'function') {
     return 'acct_local_' + cryptoApi.randomUUID();
@@ -113,87 +103,16 @@ function makeLocalAccountId() {
   return 'acct_local_' + uuid;
 }
 
-function loadLocalAccounts(): Record<string, LocalAccountRecord> {
-  let raw: string | null;
-
-  try {
-    raw = window.localStorage.getItem(LOCAL_ACCOUNTS_KEY);
-  } catch {
-    throw new Error('Browser storage is unavailable; local account data cannot be read');
-  }
-
-  if (!raw) {
-    return {};
-  }
-
-  let parsed: unknown;
-
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    throw new Error('Local account data is invalid JSON; it was left untouched');
-  }
-
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    throw new Error('Local account data has an invalid format; it was left untouched');
-  }
-
-  const records: Record<string, LocalAccountRecord> = {};
-  let migrated = false;
-
-  for (const [storedKey, value] of Object.entries(parsed)) {
-    if (!value || typeof value !== 'object') continue;
-
-    const candidate = value as Partial<LocalAccountRecord>;
-    if (typeof candidate.address !== 'string' || !EVM_ADDRESS_PATTERN.test(candidate.address)) continue;
-
-    const address = candidate.address.toLowerCase();
-    const createdAt = typeof candidate.createdAt === 'string' ? candidate.createdAt : new Date().toISOString();
-    const updatedAt = typeof candidate.updatedAt === 'string' ? candidate.updatedAt : createdAt;
-
-    // Older releases keyed records by getLoginMethod() (for example, "waap").
-    // Migrate only records whose stored address matches; never reuse their shared IDs.
-    const accountId =
-      storedKey === address && typeof candidate.accountId === 'string'
-        ? candidate.accountId
-        : makeLocalAccountId();
-
-    records[address] = { accountId, address, createdAt, updatedAt };
-    if (storedKey !== address) migrated = true;
-  }
-
-  if (migrated) {
-    saveLocalAccounts(records);
-  }
-
-  return records;
-}
-
-function saveLocalAccounts(data: Record<string, LocalAccountRecord>) {
-  try {
-    window.localStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(data));
-  } catch {
-    throw new Error('Could not save local account data; check browser storage availability and quota');
-  }
-}
-
 function localBootstrapByAddress(rawAddress: string): AccountBootstrapResponse {
-  const address = normalizeAddress(rawAddress);
-  const now = new Date().toISOString();
-  const records = loadLocalAccounts();
-  const existing = records[address];
+  if (typeof window === 'undefined') {
+    throw new Error('Local account storage is only available in the browser');
+  }
 
-  const record: LocalAccountRecord = existing
-    ? { ...existing, updatedAt: now }
-    : {
-        accountId: makeLocalAccountId(),
-        address,
-        createdAt: now,
-        updatedAt: now,
-      };
-
-  records[address] = record;
-  saveLocalAccounts(records);
+  const { record, addressStatus } = bootstrapLocalAccount(
+    rawAddress,
+    window.localStorage,
+    makeLocalAccountId,
+  );
 
   return {
     accountId: record.accountId,
@@ -206,17 +125,27 @@ function localBootstrapByAddress(rawAddress: string): AccountBootstrapResponse {
     },
     metadata: {
       storage: 'local',
-      addressStatus: existing ? 'existing' : 'new',
+      addressStatus,
       createdAt: record.createdAt,
       updatedAt: record.updatedAt,
     },
   };
 }
 
+/** Bootstrap the exact address returned by an interactive EIP-1193 request. */
+export function bootstrapAccountForAddress(address: string): AccountBootstrapResponse {
+  return localBootstrapByAddress(address);
+}
+
 /** Opens WaaP's own authentication UI and returns the connected EVM addresses. */
 export async function connectWaaP(): Promise<string[]> {
   const waap = ensureWaaP();
-  await waap.login();
+  const loginType = await waap.login();
+
+  // WaaP returns null when the user closes/cancels the login modal.
+  if (loginType === null) {
+    return [];
+  }
 
   const result = await waap.request({ method: 'eth_requestAccounts' });
   if (!Array.isArray(result)) {
@@ -234,11 +163,12 @@ export async function disconnectWaaP() {
 
 /**
  * Restores the current WaaP account and creates/loads its browser-local record.
+ * WaaP documents eth_requestAccounts as the returning-user auto-connect path.
  * This is deliberately not a server bootstrap and does not verify a social DID.
  */
 export async function fetchAccountBootstrap(): Promise<AccountBootstrapResponse> {
   const waap = ensureWaaP();
-  const result = await waap.request({ method: 'eth_accounts' });
+  const result = await waap.request({ method: 'eth_requestAccounts' });
   const address = Array.isArray(result) && typeof result[0] === 'string' ? result[0] : null;
 
   if (!address) {
