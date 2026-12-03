@@ -20,5 +20,6 @@
     "@types/react": "18.3.3",
     "@types/react-dom": "18.3.0",
     "typescript": "5.5.4"
-  }
+  },
+  "description": "Client-only Plasmmer Accounts starter using WaaP SDK v2 and static Next.js export"
 }
