@@ -9,6 +9,7 @@ This starter intentionally has **no Plasmmer backend**. WaaP provides the wallet
 - Opens the unchanged WaaP authentication modal through the **Log in** button, then requests EVM accounts with `eth_requestAccounts`.
 - Keeps WaaP's native provider choices intact, including Google, Bluesky, and Passkey.
 - Provides a separate **Sign up ↗** link that opens WaaP's own signup entry point at <https://waap.xyz/> in a new tab.
+- Provides **Testdrive login**, a local-only preview of the post-login account screen with a clearly fictional Ethereum address and sample settings. It does not authenticate or connect a wallet.
 - Uses WaaP's documented `eth_requestAccounts` auto-connect behavior on page load.
 - Automatically creates or restores a local account record after connection and when the provider reports account changes.
 - Uses a collision-resistant browser-local account ID, unique per wallet address in this browser profile.
