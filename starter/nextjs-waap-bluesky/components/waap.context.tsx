@@ -101,7 +101,7 @@ export function WaaPProvider({ children }: { children: React.ReactNode }) {
       if (!mountedRef.current) return;
 
       const authenticationCompleted =
-        Boolean(cause) &&
+        cause !== null &&
         typeof cause === 'object' &&
         'authenticationCompleted' in cause &&
         (cause as { authenticationCompleted?: unknown }).authenticationCompleted === true;
