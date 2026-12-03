@@ -6,21 +6,18 @@ This starter intentionally has **no Plasmmer backend**. WaaP provides the wallet
 
 - Uses WaaP SDK 2.4.2's EIP-1193 provider returned by `initWaaP`.
 - Enables social authentication and configures Google plus Bluesky.
-- Opens WaaP authentication through `login()`, then requests EVM accounts with `eth_requestAccounts`.
-- WaaP decides whether the user is new or returning; this client does not pretend that signup and login are separate WaaP SDK operations.
+- Opens the unchanged WaaP authentication modal through the **Log in** button, then requests EVM accounts with `eth_requestAccounts`.
+- Keeps WaaP's native provider choices intact, including Google, Bluesky, and Passkey.
+- Provides a separate **Sign up ↗** link that opens WaaP's own signup entry point at <https://waap.xyz/> in a new tab.
 - Uses WaaP's documented `eth_requestAccounts` auto-connect behavior on page load.
 - Automatically creates or restores a local account record after connection and when the provider reports account changes.
 - Uses a collision-resistant browser-local account ID, unique per wallet address in this browser profile.
 - Ignores stale asynchronous bootstrap responses after newer requests, logout, disconnect, or unmount.
 - Presents a responsive Plasmmer Accounts sign-in page with a professional, accessible layout.
 
-## WaaP Passkey entry
+## Login and signup
 
-WaaP support clarified on December 3, 2026 that production Passkey currently acts as a second factor for an account. The standalone **"Sign in with a passkey"** entry can therefore mislead users who have not enrolled a passkey.
-
-The starter temporarily hides only that exact entry in the WaaP modal using a client-side MutationObserver. Google and Bluesky remain enabled. Other Passkey wording is deliberately not hidden, so a legitimate second-factor prompt is not silently suppressed.
-
-This is a DOM-level compatibility workaround, not a WaaP-supported configuration setting. It should be removed when WaaP exposes an official option to control the standalone Passkey entry. If WaaP changes its modal markup or renders the control inside an isolated iframe/shadow root, this filter may need to be adapted.
+The **Log in** button opens the WaaP modal without filtering or modifying its available authentication methods. The **Sign up ↗** link opens <https://waap.xyz/> directly in a new tab. Account creation is handled by WaaP itself; Plasmmer does not implement a separate signup flow in this client-only starter.
 
 ## Important scope and trust limits
 
@@ -45,7 +42,6 @@ No Plasmmer backend environment variables are required.
 ## Core integration files
 
 - `components/waap.context.tsx` — React state, provider events, automatic restoration, and stale-request protection.
-- `components/waap-passkey-entry-filter.tsx` — temporary, narrowly scoped filter for the misleading standalone Passkey entry.
 - `lib/identity.ts` — WaaP initialization and browser-local account records.
 - `lib/local-accounts-core.ts` — storage normalization and account isolation logic, kept independent for unit testing.
 - `types/waap-window.d.ts` — TypeScript declaration for `window.waap`.
