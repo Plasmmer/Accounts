@@ -47,6 +47,7 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add package-lock.json
+          git config lfs.allowincompletepush true
           if ! git diff --cached --quiet; then
             git commit -m 'build(accounts): regenerate lockfile for x402 peers'
             git push origin HEAD:refs/heads/${{ github.event.pull_request.head.ref }}
