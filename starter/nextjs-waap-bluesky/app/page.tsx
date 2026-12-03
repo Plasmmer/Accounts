@@ -1,9 +1,11 @@
 'use client';
 
+import { useState } from 'react';
 import { useWaaP } from '../components/waap.context';
 
 export default function Home() {
   const { isConnected, address, connect, logout, refreshBootstrap, status, error, bootstrap } = useWaaP();
+  const [isTestdrive, setIsTestdrive] = useState(false);
   const isConnecting = status === 'connecting';
   const statusLabel = status === 'authenticated'
     ? 'Authenticated · wallet pending'
@@ -40,11 +42,46 @@ export default function Home() {
             >
               Sign up <span aria-hidden="true">↗</span>
             </a>
+            <button
+              className="accounts-testdrive"
+              type="button"
+              onClick={() => setIsTestdrive((active) => !active)}
+              aria-pressed={isTestdrive}
+            >
+              {isTestdrive ? 'Exit testdrive' : 'Testdrive login'}
+              <span aria-hidden="true">⌁</span>
+            </button>
           </div>
           <p className="accounts-provider-note">Google · Bluesky · Passkey · secured by WaaP</p>
 
           <div className="accounts-divider" />
 
+          {isTestdrive ? (
+            <section className="accounts-testdrive-panel" aria-label="Testdrive account preview">
+              <div className="accounts-demo-heading">
+                <div>
+                  <strong>Welcome back, explorer!</strong>
+                  <span>Testdrive preview · no wallet connected</span>
+                </div>
+                <span className="accounts-demo-badge">DEMO</span>
+              </div>
+              <div className="accounts-demo-wallet">
+                <span className="accounts-demo-label">Ethereum address</span>
+                <code>0x71C7656EC7ab88b098defB751B7401B5f6d8976F</code>
+                <span className="accounts-demo-hint">Sample address for preview only</span>
+              </div>
+              <div className="accounts-demo-settings">
+                <strong>Account settings</strong>
+                <div><span>Wallet provider</span><b>WaaP</b></div>
+                <div><span>Network</span><b>Ethereum Mainnet</b></div>
+                <div><span>Profile visibility</span><b>Private</b></div>
+                <div><span>Language</span><b>English</b></div>
+              </div>
+              <p className="accounts-demo-footnote">This is sample data. Testdrive does not authenticate, connect a wallet, or change your account.</p>
+            </section>
+          ) : null}
+
+          {!isTestdrive ? <>
           <div className="accounts-status">
             <span>Account status</span>
             <strong>{statusLabel}</strong>
@@ -81,6 +118,8 @@ export default function Home() {
               Disconnect
             </button>
           </div>
+
+          </> : null}
 
           <p className="accounts-local-note">
             Your Plasmmer account record is currently stored in this browser.
