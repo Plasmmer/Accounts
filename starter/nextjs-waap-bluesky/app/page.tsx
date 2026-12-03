@@ -6,6 +6,9 @@ import { WaaPPasskeyEntryFilter } from '../components/waap-passkey-entry-filter'
 export default function Home() {
   const { isConnected, address, connect, logout, refreshBootstrap, status, error, bootstrap } = useWaaP();
   const isConnecting = status === 'connecting';
+  const statusLabel = status === 'authenticated'
+    ? 'Authenticated · wallet pending'
+    : status;
 
   return (
     <div className="accounts-shell">
@@ -38,7 +41,7 @@ export default function Home() {
 
           <div className="accounts-status">
             <span>Account status</span>
-            <strong>{status}</strong>
+            <strong>{statusLabel}</strong>
           </div>
 
           {error ? <p className="accounts-error" role="alert">{error}</p> : null}
@@ -52,6 +55,12 @@ export default function Home() {
                 <span> · {bootstrap.metadata.addressStatus === 'new' ? 'New local record' : 'Local record restored'}</span>
               ) : null}
             </div>
+          ) : status === 'authenticated' ? (
+            <div className="accounts-connected" aria-live="polite">
+              <strong>WaaP authentication completed.</strong>
+              <br />
+              The wallet address has not yet been returned in a valid EVM format. Your social login is not being marked as failed.
+            </div>
           ) : (
             <p className="accounts-disconnected" aria-live="polite">
               No wallet is currently connected.
@@ -60,7 +69,7 @@ export default function Home() {
 
           <div className="accounts-actions">
             <button className="accounts-secondary" onClick={refreshBootstrap} disabled={isConnecting}>
-              Refresh account
+              Refresh wallet
             </button>
             <button className="accounts-secondary" onClick={logout} disabled={!isConnected || isConnecting}>
               Disconnect
