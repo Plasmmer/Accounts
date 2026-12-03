@@ -71,6 +71,9 @@ export function WaaPProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const connect = useCallback(async () => {
+    // Invalidate any page-load/event bootstrap before opening the login modal.
+    bootstrapGenerationRef.current += 1;
+
     try {
       setStatus('connecting');
       setError(null);
@@ -93,9 +96,11 @@ export function WaaPProvider({ children }: { children: React.ReactNode }) {
   }, [isConnected, refreshBootstrap]);
 
   const logout = useCallback(async () => {
+    // Prevent a pending provider read from restoring state while logout is in flight.
+    bootstrapGenerationRef.current += 1;
+
     try {
       await disconnectWaaP();
-      bootstrapGenerationRef.current += 1;
       setIsConnected(false);
       setAddress(null);
       setBootstrap(null);
@@ -122,8 +127,27 @@ export function WaaPProvider({ children }: { children: React.ReactNode }) {
       setError(null);
     };
 
-    const syncAccounts = () => {
-      if (mountedRef.current) void refreshBootstrap();
+    const syncAccounts = (...args: unknown[]) => {
+      if (!mountedRef.current) return;
+
+      // EIP-1193 accountsChanged carries the new addresses. Use that exact
+      // value instead of issuing another request that could race or prompt.
+      const changedAccounts = args[0];
+      if (Array.isArray(changedAccounts)) {
+        const nextAddress = changedAccounts.find(
+          (account): account is string => typeof account === 'string',
+        );
+
+        if (!nextAddress) {
+          clearDisconnectedState();
+          return;
+        }
+
+        void refreshBootstrap(nextAddress);
+        return;
+      }
+
+      void refreshBootstrap();
     };
 
     try {
