@@ -1,7 +1,6 @@
 'use client';
 
 import { useWaaP } from '../components/waap.context';
-import { WaaPPasskeyEntryFilter } from '../components/waap-passkey-entry-filter';
 
 export default function Home() {
   const { isConnected, address, connect, logout, refreshBootstrap, status, error, bootstrap } = useWaaP();
@@ -12,8 +11,6 @@ export default function Home() {
 
   return (
     <div className="accounts-shell">
-      <WaaPPasskeyEntryFilter />
-
       <header className="accounts-header">
         <a className="accounts-brand" href="#" aria-label="Plasmmer Accounts home">
           <span className="accounts-brand-mark" aria-hidden="true">P</span>
@@ -31,11 +28,20 @@ export default function Home() {
             WaaP manages whether this is your first visit or a returning session.
           </p>
 
-          <button className="accounts-primary" onClick={connect} disabled={isConnecting}>
-            {isConnecting ? 'Connecting…' : 'Continue with WaaP'}
-            <span aria-hidden="true">↗</span>
-          </button>
-          <p className="accounts-provider-note">Google · Bluesky · secured by WaaP</p>
+          <div className="accounts-auth-actions">
+            <button className="accounts-primary" onClick={connect} disabled={isConnecting}>
+              {isConnecting ? 'Connecting…' : 'Log in'}
+            </button>
+            <a
+              className="accounts-signup"
+              href="https://waap.xyz/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Sign up <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+          <p className="accounts-provider-note">Google · Bluesky · Passkey · secured by WaaP</p>
 
           <div className="accounts-divider" />
 
