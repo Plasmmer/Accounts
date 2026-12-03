@@ -122,8 +122,9 @@ export default function Home() {
           </> : null}
 
           <p className="accounts-local-note">
-            Your Plasmmer account record is currently stored in this browser.
-            It is not yet a cloud-synced profile.
+            {isTestdrive
+              ? 'You are exploring a simulated account. No wallet or WaaP session is connected.'
+              : 'Your Plasmmer account record is currently stored in this browser. It is not yet a cloud-synced profile.'}
           </p>
         </section>
       </main>
