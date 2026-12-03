@@ -343,3 +343,10 @@ body::after {
 @media (prefers-reduced-motion: reduce) {
   body::before { background-attachment: scroll; }
 }
+
+
+/* Sui Generis V2 display typography. */
+.accounts-brand,
+.accounts-card h1 {
+  font-family: var(--font-sui-generis), Inter, ui-sans-serif, system-ui, sans-serif;
+}
