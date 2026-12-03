@@ -172,15 +172,32 @@ export async function connectWaaP(): Promise<string[]> {
       return [];
     }
 
-    const result = await waap.request({ method: 'eth_requestAccounts' });
+    let result: unknown;
+    try {
+      result = await waap.request({ method: 'eth_requestAccounts' });
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : 'Unknown provider error';
+      const error = new Error(
+        `WaaP authentication completed, but wallet address retrieval failed: ${message}`,
+      );
+      Object.assign(error, { authenticationCompleted: true });
+      throw error;
+    }
+
     if (!Array.isArray(result)) {
-      throw new Error('WaaP login completed, but eth_requestAccounts returned a non-array response.');
+      const error = new Error(
+        'WaaP authentication completed, but eth_requestAccounts returned a non-array response.',
+      );
+      Object.assign(error, { authenticationCompleted: true });
+      throw error;
     }
 
     if (result.length > 0 && typeof result[0] !== 'string') {
-      throw new Error(
-        `WaaP login completed, but the first eth_requestAccounts item was ${typeof result[0]}, not an EVM address string.`,
+      const error = new Error(
+        `WaaP authentication completed, but the first eth_requestAccounts item was ${typeof result[0]}, not an EVM address string.`,
       );
+      Object.assign(error, { authenticationCompleted: true });
+      throw error;
     }
 
     return result.filter((account): account is string => typeof account === 'string');
