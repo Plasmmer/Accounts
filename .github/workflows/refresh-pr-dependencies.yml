@@ -1,0 +1,67 @@
+name: Refresh dependencies for the WaaP / Next.js PR
+
+on:
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+    paths:
+      - "starter/nextjs-waap-bluesky/package.json"
+      - "starter/nextjs-waap-bluesky/package-lock.json"
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    # This one-time lockfile regeneration is intentionally scoped to the
+    # dependency-upgrade PR created by the repository maintainer.
+    if: github.event.pull_request.head.ref == 'plasma/fix-waap-restore-and-bluesky-confirmation' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: starter/nextjs-waap-bluesky
+    steps:
+      - name: Check out the PR branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: starter/nextjs-waap-bluesky/package-lock.json
+
+      - name: Regenerate npm lockfile
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Commit regenerated lockfile
+        working-directory: .
+        run: |
+          if git diff --quiet -- starter/nextjs-waap-bluesky/package-lock.json; then
+            echo "Lockfile already matches package.json."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add starter/nextjs-waap-bluesky/package-lock.json
+          git commit -m "build(accounts): regenerate lockfile for WaaP and Next.js"
+          git push
+
+      - name: Install from regenerated lockfile
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Verify static export for GitHub Pages
+        run: npm run build
+        env:
+          GITHUB_PAGES: "true"
