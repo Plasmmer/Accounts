@@ -6,9 +6,11 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import {
+  bootstrapAccountForAddress,
   connectWaaP,
   disconnectWaaP,
   fetchAccountBootstrap,
@@ -36,15 +38,33 @@ export function WaaPProvider({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [bootstrap, setBootstrap] = useState<AccountBootstrapResponse | null>(null);
 
-  const refreshBootstrap = useCallback(async () => {
+  // A generation counter prevents an older provider request from overwriting
+  // a newer account selection, logout, disconnect, or component unmount.
+  const bootstrapGenerationRef = useRef(0);
+  const mountedRef = useRef(false);
+
+  const refreshBootstrap = useCallback(async (preferredAddress?: string) => {
+    const generation = ++bootstrapGenerationRef.current;
+
     try {
-      const account = await fetchAccountBootstrap();
+      const account = preferredAddress
+        ? bootstrapAccountForAddress(preferredAddress)
+        : await fetchAccountBootstrap();
+
+      if (!mountedRef.current || generation !== bootstrapGenerationRef.current) {
+        return;
+      }
+
       setBootstrap(account);
       setAddress(account.address);
       setIsConnected(Boolean(account.address));
       setStatus(account.address ? 'connected' : 'idle');
       setError(null);
     } catch (cause) {
+      if (!mountedRef.current || generation !== bootstrapGenerationRef.current) {
+        return;
+      }
+
       setStatus('error');
       setError(cause instanceof Error ? cause.message : 'Could not load the local account');
     }
@@ -57,48 +77,54 @@ export function WaaPProvider({ children }: { children: React.ReactNode }) {
 
       const accounts = await connectWaaP();
       if (!accounts[0]) {
-        setStatus('idle');
+        // A cancelled login is not an error and must not erase an existing session.
+        setStatus(isConnected ? 'connected' : 'idle');
         return;
       }
 
-      // Complete the local account bootstrap immediately after WaaP login.
-      await refreshBootstrap();
+      // Use the exact address returned by eth_requestAccounts. Do not issue a
+      // second provider request that could race with a wallet/account change.
+      await refreshBootstrap(accounts[0]);
     } catch (cause) {
+      if (!mountedRef.current) return;
       setStatus('error');
       setError(cause instanceof Error ? cause.message : 'WaaP authentication failed');
     }
-  }, [refreshBootstrap]);
+  }, [isConnected, refreshBootstrap]);
 
   const logout = useCallback(async () => {
     try {
       await disconnectWaaP();
+      bootstrapGenerationRef.current += 1;
       setIsConnected(false);
       setAddress(null);
       setBootstrap(null);
       setStatus('idle');
       setError(null);
     } catch (cause) {
+      if (!mountedRef.current) return;
       setStatus('error');
       setError(cause instanceof Error ? cause.message : 'WaaP logout failed');
     }
   }, []);
 
   useEffect(() => {
-    let active = true;
+    mountedRef.current = true;
+    let provider: ReturnType<typeof getWaaPProvider> | undefined;
 
     const clearDisconnectedState = () => {
-      if (!active) return;
+      if (!mountedRef.current) return;
+      bootstrapGenerationRef.current += 1;
       setIsConnected(false);
       setAddress(null);
       setBootstrap(null);
       setStatus('idle');
+      setError(null);
     };
 
     const syncAccounts = () => {
-      if (active) void refreshBootstrap();
+      if (mountedRef.current) void refreshBootstrap();
     };
-
-    let provider: ReturnType<typeof getWaaPProvider> | undefined;
 
     try {
       provider = getWaaPProvider();
@@ -113,7 +139,8 @@ export function WaaPProvider({ children }: { children: React.ReactNode }) {
     }
 
     return () => {
-      active = false;
+      mountedRef.current = false;
+      bootstrapGenerationRef.current += 1;
       provider?.removeListener?.('accountsChanged', syncAccounts);
       provider?.removeListener?.('chainChanged', syncAccounts);
       provider?.removeListener?.('connect', syncAccounts);
