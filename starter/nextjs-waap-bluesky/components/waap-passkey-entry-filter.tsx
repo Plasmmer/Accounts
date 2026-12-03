@@ -15,8 +15,8 @@ import { useEffect } from 'react';
  */
 export function WaaPPasskeyEntryFilter() {
   useEffect(() => {
-    const hidePasskeyEntry = (root: ParentNode) => {
-      const candidates = root.querySelectorAll<HTMLElement>('button, [role="button"]');
+    const hidePasskeyEntry = () => {
+      const candidates = document.querySelectorAll<HTMLElement>('button, [role="button"]');
 
       candidates.forEach((element) => {
         const label = (element.getAttribute('aria-label') || element.textContent || '')
@@ -32,23 +32,17 @@ export function WaaPPasskeyEntryFilter() {
       });
     };
 
-    hidePasskeyEntry(document);
+    hidePasskeyEntry();
 
-    const observer = new MutationObserver((mutations) => {
-      for (const mutation of mutations) {
-        mutation.addedNodes.forEach((node) => {
-          if (node instanceof HTMLElement) {
-            if (node.matches('button, [role="button"]')) {
-              hidePasskeyEntry(node.parentElement || document);
-            } else {
-              hidePasskeyEntry(node);
-            }
-          }
-        });
-      }
+    // WaaP mounts its modal dynamically, so keep the narrow filter active
+    // when the dialog appears or updates its accessible button labels.
+    const observer = new MutationObserver(hidePasskeyEntry);
+    observer.observe(document.body, {
+      childList: true,
+      characterData: true,
+      subtree: true,
     });
 
-    observer.observe(document.body, { childList: true, subtree: true });
     return () => observer.disconnect();
   }, []);
 
