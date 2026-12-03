@@ -42,6 +42,7 @@ export function WaaPProvider({ children }: { children: React.ReactNode }) {
   // a newer account selection, logout, disconnect, or component unmount.
   const bootstrapGenerationRef = useRef(0);
   const mountedRef = useRef(false);
+  const authenticatedRef = useRef(false);
 
   const refreshBootstrap = useCallback(async (preferredAddress?: string) => {
     const generation = ++bootstrapGenerationRef.current;
@@ -59,6 +60,7 @@ export function WaaPProvider({ children }: { children: React.ReactNode }) {
       setAddress(account.address);
       setIsConnected(Boolean(account.address));
       setStatus(account.address ? 'connected' : 'idle');
+      authenticatedRef.current = Boolean(account.address);
       setError(null);
     } catch (cause) {
       if (!mountedRef.current || generation !== bootstrapGenerationRef.current) {
@@ -67,7 +69,7 @@ export function WaaPProvider({ children }: { children: React.ReactNode }) {
 
       // A successful social login must not be relabelled as a failed
       // authentication merely because local wallet bootstrap failed.
-      setStatus(preferredAddress ? 'authenticated' : 'error');
+      setStatus(authenticatedRef.current || preferredAddress ? 'authenticated' : 'error');
       setError(cause instanceof Error ? cause.message : 'Could not load the local account');
     }
   }, []);
@@ -89,6 +91,7 @@ export function WaaPProvider({ children }: { children: React.ReactNode }) {
 
       // The WaaP login() flow returned successfully. Keep that fact separate
       // from the later local account/address validation step.
+      authenticatedRef.current = true;
       setStatus('authenticated');
 
       // Use the exact address returned by eth_requestAccounts. Do not issue a
@@ -107,6 +110,7 @@ export function WaaPProvider({ children }: { children: React.ReactNode }) {
 
     try {
       await disconnectWaaP();
+      authenticatedRef.current = false;
       setIsConnected(false);
       setAddress(null);
       setBootstrap(null);
@@ -126,6 +130,7 @@ export function WaaPProvider({ children }: { children: React.ReactNode }) {
     const clearDisconnectedState = () => {
       if (!mountedRef.current) return;
       bootstrapGenerationRef.current += 1;
+      authenticatedRef.current = false;
       setIsConnected(false);
       setAddress(null);
       setBootstrap(null);
@@ -149,6 +154,7 @@ export function WaaPProvider({ children }: { children: React.ReactNode }) {
           return;
         }
 
+        authenticatedRef.current = true;
         void refreshBootstrap(nextAddress);
         return;
       }
