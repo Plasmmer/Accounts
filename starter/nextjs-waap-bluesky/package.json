@@ -7,11 +7,12 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "tsc -p tsconfig.tests.json && node --test .test-dist/tests/*.test.js"
+    "test": "tsc -p tsconfig.tests.json && node --test .test-dist/tests/*.test.js",
+    "build:pages": "next build"
   },
   "dependencies": {
-    "@human.tech/waap-sdk": "^1.2.0",
-    "next": "15.5.15",
+    "@human.tech/waap-sdk": "2.4.2",
+    "next": "15.5.29",
     "react": "18.3.1",
     "react-dom": "18.3.1"
   },
@@ -20,5 +21,6 @@
     "@types/react": "18.3.3",
     "@types/react-dom": "18.3.0",
     "typescript": "5.5.4"
-  }
+  },
+  "description": "Client-only Plasmmer Accounts starter using WaaP SDK 2.4.2 and Next.js 15.5.29 static export"
 }

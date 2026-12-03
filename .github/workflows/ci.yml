@@ -37,5 +37,7 @@ jobs:
       - name: Unit tests
         run: npm test
 
-      - name: Production build
+      - name: Static export build (GitHub Pages path)
         run: npm run build
+        env:
+          GITHUB_PAGES: "true"

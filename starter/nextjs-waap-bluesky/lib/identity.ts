@@ -1,8 +1,8 @@
 import { initWaaP } from '@human.tech/waap-sdk';
-import type { AuthenticationMethod, SocialProvider } from '@human.tech/waap-interface-core';
 import { bootstrapLocalAccount } from './local-accounts-core';
 
 let initialized = false;
+let waapProvider: WaaPProvider | null = null;
 
 export type AccountBootstrapResponse = {
   /** Browser-local identifier. It is not a globally registered Plasmmer ID. */
@@ -29,8 +29,8 @@ type WaaPEventProvider = {
 };
 
 function getWaaPConfig() {
-  const authenticationMethods: AuthenticationMethod[] = ['social'];
-  const allowedSocials: SocialProvider[] = ['google', 'bluesky'];
+  const authenticationMethods = ['social'] as const;
+  const allowedSocials = ['google', 'bluesky'] as const;
 
   return {
     authenticationMethods,
@@ -46,23 +46,22 @@ function ensureWaaP() {
     throw new Error('WaaP can only be initialized in the browser');
   }
 
-  if (!initialized) {
-    initWaaP({
+  if (!initialized || !waapProvider) {
+    // SDK 2.x returns the EIP-1193 provider directly. Keep that instance as
+    // the source of truth instead of relying on a legacy global side effect.
+    waapProvider = initWaaP({
       walletConnectProjectId: process.env.NEXT_PUBLIC_WALLET_CONNECT_PROJECT_ID,
       config: getWaaPConfig(),
       project: {
         name: 'Plasmmer Accounts',
         entryTitle: 'Continue with WaaP',
       },
-    });
+    }) as unknown as WaaPProvider;
+    window.waap = waapProvider;
     initialized = true;
   }
 
-  if (!window.waap) {
-    throw new Error('WaaP provider was not initialized');
-  }
-
-  return window.waap;
+  return waapProvider;
 }
 
 /** Exposes the provider for EIP-1193 event subscriptions in the React context. */
@@ -137,28 +136,45 @@ export function bootstrapAccountForAddress(address: string): AccountBootstrapRes
   return localBootstrapByAddress(address);
 }
 
-/** Opens WaaP's own authentication UI and returns the connected EVM addresses. */
+/** Opens WaaP's authentication UI through the SDK 2.x EIP-1193 provider. */
 export async function connectWaaP(): Promise<string[]> {
   const waap = ensureWaaP();
-  const loginType = await waap.login();
 
-  // WaaP returns null when the user closes/cancels the login modal.
-  if (loginType === null) {
-    return [];
+  try {
+    const result = await waap.request({ method: 'eth_requestAccounts' });
+    if (!Array.isArray(result)) {
+      throw new Error('WaaP returned an unexpected account response');
+    }
+
+    return result.filter((account): account is string => typeof account === 'string');
+  } catch (cause) {
+    // EIP-1193 code 4001 means the user rejected or cancelled the request.
+    if (
+      cause &&
+      typeof cause === 'object' &&
+      'code' in cause &&
+      (cause as { code?: unknown }).code === 4001
+    ) {
+      return [];
+    }
+
+    throw cause;
   }
-
-  const result = await waap.request({ method: 'eth_requestAccounts' });
-  if (!Array.isArray(result)) {
-    throw new Error('WaaP returned an unexpected account response');
-  }
-
-  return result.filter((account): account is string => typeof account === 'string');
 }
 
-/** Ends the WaaP session using the logout method exposed by the pinned SDK version. */
-export async function disconnectWaaP() {
-  const waap = ensureWaaP();
-  await waap.logout();
+/**
+ * Releases the SDK provider and clears this app's connection state.
+ * The EIP-1193 facade's destroy() is not a promise that WaaP's external
+ * identity session has been revoked; this is an app-level disconnect.
+ */
+export function disconnectWaaP() {
+  waapProvider?.destroy();
+  waapProvider = null;
+  initialized = false;
+
+  if (typeof window !== 'undefined') {
+    window.waap = undefined;
+  }
 }
 
 /**

@@ -1,0 +1,57 @@
+name: Regenerate lockfile for WaaP / Next.js upgrade
+
+on:
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+    paths:
+      - "starter/nextjs-waap-bluesky/package.json"
+      - "starter/nextjs-waap-bluesky/package-lock.json"
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    if: github.event.pull_request.head.ref == 'plasma/fix-waap-restore-and-bluesky-confirmation' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: starter/nextjs-waap-bluesky
+    steps:
+      - name: Check out the dependency-upgrade PR
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: starter/nextjs-waap-bluesky/package-lock.json
+
+      - name: Regenerate npm lockfile
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Upload regenerated lockfile for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: regenerated-package-lock
+          path: starter/nextjs-waap-bluesky/package-lock.json
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Install from regenerated lockfile
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Verify static export for GitHub Pages
+        run: npm run build
+        env:
+          GITHUB_PAGES: "true"

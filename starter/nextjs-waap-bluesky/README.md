@@ -4,8 +4,9 @@ This starter intentionally has **no Plasmmer backend**. WaaP provides the wallet
 
 ## What works
 
-- Initializes WaaP with social authentication configured for Google and Bluesky.
-- Opens WaaP authentication from one entry point; WaaP decides whether the user is new or returning.
+- Uses WaaP SDK 2.4.2's EIP-1193 provider returned by `initWaaP`.
+- Enables social authentication and configures Google plus Bluesky.
+- Opens WaaP authentication through `eth_requestAccounts`; WaaP decides whether the user is new or returning.
 - Uses WaaP's documented `eth_requestAccounts` auto-connect behavior on page load.
 - Requests EVM accounts after an interactive login and restores an existing connection through WaaP.
 - Automatically creates or restores a local account record after connection and when the provider reports account changes.
@@ -42,11 +43,22 @@ No Plasmmer backend environment variables are required.
 
 ## Provider configuration
 
-The starter currently pins WaaP SDK 1.2.0. It enables social authentication and requests Google plus Bluesky in `allowedSocials`.
+The starter is being upgraded to WaaP SDK 2.4.2 and Next.js 15.5.29. The v2 integration uses the provider returned directly by `initWaaP`, requests accounts through EIP-1193, and releases the provider with `destroy()`.
 
 On December 1, 2026, WaaP support confirmed that Bluesky remains available in production and that the published `@human.tech/waap-sdk` 2.4.2 accepts `'bluesky'` in `config.allowedSocials`. The See All Methods → Bluesky option on waap.xyz was verified to open the handle prompt. Social login must be enabled, and applications with an explicit `allowedSocials` list must include `'bluesky'`. This corrects the earlier uncertainty caused by its omission from current web documentation examples.
 
-The starter has not yet migrated its lockfile from SDK 1.2.0 to 2.4.2. See [the confirmation record](../../docs/waap-bluesky-confirmation-2026-12-01.md) and [the engineering ToDo](../../docs/ToDo.md).
+See [the confirmation record](../../docs/waap-bluesky-confirmation-2026-12-01.md) and [the engineering ToDo](../../docs/ToDo.md) for the provider evidence and migration validation.
+
+## GitHub Pages deployment
+
+The starter is configured for a static Next.js export:
+
+- `next.config.ts` uses `output: 'export'`, `trailingSlash: true`, and disables server-side image optimization.
+- GitHub Actions builds the app into `out/` and publishes it with the official Pages artifact/deploy actions.
+- For the repository project site, the build uses `basePath: '/Accounts'` so assets and links work at `https://plasmmer.github.io/Accounts/`.
+- In GitHub repository settings, choose **Settings → Pages → Build and deployment → Source → GitHub Actions**.
+
+The site is static at runtime. WaaP connects directly from the browser; there is no Node.js server, API route, or Plasmmer backend. Static export cannot use Next.js features that require a running server, such as API routes, Server Actions, ISR, or the default server image optimizer.
 
 ## Development checks
 
