@@ -350,3 +350,58 @@ body::after {
 .accounts-card h1 {
   font-family: var(--font-sui-generis), Inter, ui-sans-serif, system-ui, sans-serif;
 }
+
+
+/* Separate WaaP authentication from account creation. */
+.accounts-auth-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.accounts-auth-actions .accounts-primary,
+.accounts-signup {
+  min-height: 52px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border-radius: 13px;
+  font-size: 14px;
+  font-weight: 680;
+  text-decoration: none;
+  transition: background .16s ease, border-color .16s ease, transform .16s ease, box-shadow .16s ease;
+}
+
+.accounts-auth-actions .accounts-primary {
+  width: 100%;
+}
+
+.accounts-signup {
+  padding: 0 14px;
+  border: 1px solid rgba(0, 107, 60, .28);
+  background: rgba(255, 255, 255, .72);
+  color: var(--plasmmer-green-deep);
+}
+
+.accounts-signup:hover {
+  transform: translateY(-1px);
+  border-color: var(--plasmmer-green);
+  background: #edf8ef;
+}
+
+.accounts-signup:focus-visible {
+  outline: 3px solid rgba(0, 143, 82, .3);
+  outline-offset: 3px;
+}
+
+.accounts-signup span {
+  font-size: 16px;
+  line-height: 1;
+}
+
+@media (max-width: 420px) {
+  .accounts-auth-actions {
+    grid-template-columns: 1fr;
+  }
+}
