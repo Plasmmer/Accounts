@@ -4,6 +4,8 @@ import { bootstrapLocalAccount } from './local-accounts-core';
 let initialized = false;
 let waapProvider: WaaPProvider | null = null;
 
+const EVM_ADDRESS_PATTERN = /^0x[a-fA-F0-9]{40}$/;
+
 export type AccountBootstrapResponse = {
   /** Browser-local identifier. It is not a globally registered Plasmmer ID. */
   accountId: string;
@@ -64,6 +66,26 @@ function ensureWaaP() {
   return waapProvider;
 }
 
+/**
+ * Validate the EVM address before touching localStorage. Keep diagnostics
+ * useful without logging or displaying the complete wallet address.
+ */
+function assertEvmAddress(value: unknown): asserts value is string {
+  if (typeof value === 'string' && EVM_ADDRESS_PATTERN.test(value.trim())) {
+    return;
+  }
+
+  const shape = typeof value;
+  const details =
+    typeof value === 'string'
+      ? `string (length ${value.length}, startsWith0x=${value.trim().startsWith('0x')})`
+      : shape;
+
+  throw new Error(
+    `WaaP authentication may have succeeded, but eth_requestAccounts did not return a valid EVM address (${details}). The wallet response needs investigation; this is not proof that Google/Bluesky authentication failed.`,
+  );
+}
+
 /** Exposes the provider for EIP-1193 event subscriptions in the React context. */
 export function getWaaPProvider(): WaaPEventProvider {
   return ensureWaaP() as unknown as WaaPEventProvider;
@@ -107,8 +129,10 @@ function localBootstrapByAddress(rawAddress: string): AccountBootstrapResponse {
     throw new Error('Local account storage is only available in the browser');
   }
 
+  assertEvmAddress(rawAddress);
+
   const { record, addressStatus } = bootstrapLocalAccount(
-    rawAddress,
+    rawAddress.trim(),
     window.localStorage,
     makeLocalAccountId,
   );
@@ -150,7 +174,13 @@ export async function connectWaaP(): Promise<string[]> {
 
     const result = await waap.request({ method: 'eth_requestAccounts' });
     if (!Array.isArray(result)) {
-      throw new Error('WaaP returned an unexpected account response');
+      throw new Error('WaaP login completed, but eth_requestAccounts returned a non-array response.');
+    }
+
+    if (result.length > 0 && typeof result[0] !== 'string') {
+      throw new Error(
+        `WaaP login completed, but the first eth_requestAccounts item was ${typeof result[0]}, not an EVM address string.`,
+      );
     }
 
     return result.filter((account): account is string => typeof account === 'string');
@@ -192,9 +222,13 @@ export function disconnectWaaP() {
 export async function fetchAccountBootstrap(): Promise<AccountBootstrapResponse> {
   const waap = ensureWaaP();
   const result = await waap.request({ method: 'eth_requestAccounts' });
-  const address = Array.isArray(result) && typeof result[0] === 'string' ? result[0] : null;
 
-  if (!address) {
+  if (!Array.isArray(result)) {
+    throw new Error('WaaP returned an unexpected eth_requestAccounts response (expected an array).');
+  }
+
+  const address = result[0];
+  if (address === undefined || address === null) {
     return {
       accountId: 'anonymous',
       address: null,
@@ -207,5 +241,6 @@ export async function fetchAccountBootstrap(): Promise<AccountBootstrapResponse>
     };
   }
 
+  assertEvmAddress(address);
   return localBootstrapByAddress(address);
 }
