@@ -29,8 +29,8 @@ type WaaPEventProvider = {
 };
 
 function getWaaPConfig() {
-  const authenticationMethods = ['social'] as const;
-  const allowedSocials = ['google', 'bluesky'] as const;
+  const authenticationMethods = ['social'];
+  const allowedSocials = ['google', 'bluesky'];
 
   return {
     authenticationMethods,
