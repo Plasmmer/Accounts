@@ -1,49 +1,82 @@
 'use client';
 
 import { useWaaP } from '../components/waap.context';
+import { WaaPPasskeyEntryFilter } from '../components/waap-passkey-entry-filter';
 
 export default function Home() {
   const { isConnected, address, connect, logout, refreshBootstrap, status, error, bootstrap } = useWaaP();
   const isConnecting = status === 'connecting';
 
   return (
-    <main style={{ fontFamily: 'sans-serif', maxWidth: 760, margin: '3rem auto', padding: '0 1rem' }}>
-      <h1>Plasmmer Accounts v0 Starter</h1>
-      <p>WaaP handles wallet authentication. Plasmmer keeps a small account record locally in this browser.</p>
+    <div className="accounts-shell">
+      <WaaPPasskeyEntryFilter />
 
-      <section style={{ border: '1px solid #ddd', padding: '1rem', borderRadius: 8 }}>
-        <h2>Authentication</h2>
-        <p>Continue with WaaP. The provider handles whether this is a first-time or returning login.</p>
-        <button onClick={connect} disabled={isConnecting}>
-          {isConnecting ? 'Connecting…' : 'Continue with WaaP'}
-        </button>
+      <header className="accounts-header">
+        <a className="accounts-brand" href="#" aria-label="Plasmmer Accounts home">
+          <span className="accounts-brand-mark" aria-hidden="true">P</span>
+          <span>Plasmmer <span style={{ fontWeight: 480 }}>Accounts</span></span>
+        </a>
+        <span className="accounts-header-note">One identity for the Plasmmer ecosystem</span>
+      </header>
 
-        <h2>Wallet State</h2>
-        <p>Status: {status}</p>
-        {error ? <p role="alert" style={{ color: 'crimson' }}>Error: {error}</p> : null}
-        {isConnected ? <p>Connected address: {address}</p> : <p>Wallet not connected</p>}
-        {bootstrap?.metadata ? (
-          <p>
-            Local account: <strong>{bootstrap.metadata.addressStatus}</strong> ({bootstrap.metadata.storage})
+      <main className="accounts-main">
+        <section className="accounts-card" aria-labelledby="accounts-title">
+          <p className="accounts-eyebrow">Your digital identity</p>
+          <h1 id="accounts-title">Welcome to Plasmmer</h1>
+          <p className="accounts-intro">
+            Connect your account securely with WaaP. Use Google or Bluesky to continue.
+            WaaP manages whether this is your first visit or a returning session.
           </p>
-        ) : null}
 
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button onClick={logout} disabled={!isConnected || isConnecting}>Log out from WaaP</button>
-          <button onClick={refreshBootstrap} disabled={isConnecting}>Refresh local account</button>
-        </div>
-      </section>
+          <button className="accounts-primary" onClick={connect} disabled={isConnecting}>
+            {isConnecting ? 'Connecting…' : 'Continue with WaaP'}
+            <span aria-hidden="true">↗</span>
+          </button>
+          <p className="accounts-provider-note">Google · Bluesky · secured by WaaP</p>
 
-      <section style={{ marginTop: '1rem' }}>
-        <h2>Local Account Record</h2>
-        <p>
-          This record is stored in browser localStorage. It is not a server account, a verified Bluesky identity,
-          or a cross-device profile.
-        </p>
-        <pre style={{ overflowX: 'auto', whiteSpace: 'pre-wrap' }}>
-          {bootstrap ? JSON.stringify(bootstrap, null, 2) : 'No account record loaded.'}
-        </pre>
-      </section>
-    </main>
+          <div className="accounts-divider" />
+
+          <div className="accounts-status">
+            <span>Account status</span>
+            <strong>{status}</strong>
+          </div>
+
+          {error ? <p className="accounts-error" role="alert">{error}</p> : null}
+
+          {isConnected && address ? (
+            <div className="accounts-connected" aria-live="polite">
+              <strong>Wallet connected</strong>
+              <br />
+              <code>{address}</code>
+              {bootstrap?.metadata ? (
+                <span> · {bootstrap.metadata.addressStatus === 'new' ? 'New local record' : 'Local record restored'}</span>
+              ) : null}
+            </div>
+          ) : (
+            <p className="accounts-disconnected" aria-live="polite">
+              No wallet is currently connected.
+            </p>
+          )}
+
+          <div className="accounts-actions">
+            <button className="accounts-secondary" onClick={refreshBootstrap} disabled={isConnecting}>
+              Refresh account
+            </button>
+            <button className="accounts-secondary" onClick={logout} disabled={!isConnected || isConnecting}>
+              Disconnect
+            </button>
+          </div>
+
+          <p className="accounts-local-note">
+            Your Plasmmer account record is currently stored in this browser.
+            It is not yet a cloud-synced profile.
+          </p>
+        </section>
+      </main>
+
+      <footer className="accounts-footer">
+        Plasmmer Accounts · Your identity, your connections.
+      </footer>
+    </div>
   );
 }

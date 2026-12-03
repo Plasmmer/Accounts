@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import { WaaPProvider } from '../components/waap.context';
+import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Plasmmer Accounts v0 Starter',
-  description: 'Bluesky + WaaP.xyz account bootstrap starter',
+  title: 'Plasmmer Accounts',
+  description: 'Your identity across the Plasmmer ecosystem.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
