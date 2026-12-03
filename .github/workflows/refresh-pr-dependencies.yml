@@ -1,28 +1,28 @@
-name: Refresh dependencies for the WaaP / Next.js upgrade
+name: Regenerate lockfile for WaaP / Next.js upgrade
 
 on:
-  push:
-    branches:
-      - plasma/fix-waap-restore-and-bluesky-confirmation
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
     paths:
       - "starter/nextjs-waap-bluesky/package.json"
       - "starter/nextjs-waap-bluesky/package-lock.json"
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   refresh:
+    if: github.event.pull_request.head.ref == 'plasma/fix-waap-restore-and-bluesky-confirmation' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: starter/nextjs-waap-bluesky
     steps:
-      - name: Check out the dependency-upgrade branch
+      - name: Check out the dependency-upgrade PR
         uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref_name }}
-          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -34,18 +34,13 @@ jobs:
       - name: Regenerate npm lockfile
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
 
-      - name: Commit regenerated lockfile
-        working-directory: .
-        run: |
-          if git diff --quiet -- starter/nextjs-waap-bluesky/package-lock.json; then
-            echo "Lockfile already matches package.json."
-        else
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add starter/nextjs-waap-bluesky/package-lock.json
-            git commit -m "build(accounts): regenerate lockfile for WaaP and Next.js"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
-        fi
+      - name: Upload regenerated lockfile for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: regenerated-package-lock
+          path: starter/nextjs-waap-bluesky/package-lock.json
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Install from regenerated lockfile
         run: npm ci
