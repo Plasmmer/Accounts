@@ -1,3 +1,10 @@
 *.pptx
-node_modules/
-starter/nextjs-waap-bluesky/node_modules/
+
+# Node / Next.js
+**/node_modules/
+**/.next/
+**/out/
+**/coverage/
+
+# Local test compiler output
+**/.test-dist/

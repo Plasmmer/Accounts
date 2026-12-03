@@ -25,17 +25,17 @@ There is deliberately no Plasmmer-hosted API, database, server-side session serv
 
 1. The user selects Continue with WaaP.
 2. WaaP presents its configured authentication options and handles the external authentication experience.
-3. The app requests eth_requestAccounts.
+3. The app requests EVM accounts through EIP-1193.
 4. The app normalizes and validates the full EVM address.
 5. A browser-local record is created or loaded using the full normalized address as the storage key.
-6. On page reload, the app requests eth_accounts and restores the local record when WaaP exposes a connected address.
-7. accountsChanged, chainChanged, connect, and disconnect events update the React account state.
+6. On page load, the app calls `eth_requestAccounts`, which WaaP documents as its auto-connect path for a returning user, then restores the local record when an address is returned.
+7. `accountsChanged`, `chainChanged`, `connect`, and `disconnect` events update React account state. Stale asynchronous bootstrap responses are ignored after a newer request, logout, disconnect, or unmount.
 
-The app does not interpret waap.getLoginMethod() as a person identifier. A wallet connection method is not a social identity or a Plasmmer account ID.
+The app does not interpret `waap.getLoginMethod()` as a person identifier. A wallet connection method is not a social identity or a Plasmmer account ID.
 
 ## Local data model
 
-The browser stores records under the origin-scoped key plasmmer.accounts.v0.local.
+The browser stores records under the origin-scoped key `plasmmer.accounts.v0.local`.
 
 Each record contains:
 
@@ -43,13 +43,13 @@ Each record contains:
 - The full lower-case EVM address.
 - Creation and last-update timestamps.
 
-The record is keyed by the full normalized address, not by a truncated address or a shared provider-method string. Legacy entries keyed by getLoginMethod() are migrated only when their stored address matches; their old shared account ID is replaced.
+The record is keyed by the full normalized address, not by a truncated address or a shared provider-method string. Legacy entries keyed by `getLoginMethod()` are migrated only when their stored address is valid; their old shared account ID is replaced. Invalid records are discarded during migration, while malformed JSON is left untouched and reported rather than silently overwritten.
 
-blueskyDid remains null until the app has a supported and trustworthy identity-claim flow. The presence of a Bluesky button in WaaP does not, by itself, provide Plasmmer with a verified DID.
+`blueskyDid` remains null until the app has a supported and trustworthy identity-claim flow. Selecting Bluesky in WaaP does not, by itself, provide Plasmmer with a verified DID.
 
 ## Persistence and recovery
 
-localStorage is scoped to the browser profile and origin:
+`localStorage` is scoped to the browser profile and origin:
 
 - A different browser/device creates a separate local record.
 - A different app origin has separate storage.
@@ -60,9 +60,9 @@ This local record is convenience state only. It must not authorize valuable acti
 
 ## WaaP integration
 
-The starter currently pins @human.tech/waap-sdk 1.2.0, initializes the SDK with social authentication, and requests Google plus Bluesky in allowedSocials.
+The starter config enables social authentication and requests Google plus Bluesky in `allowedSocials`. On December 1, 2026, WaaP support confirmed that Bluesky remains available in production and that the published web SDK 2.4.2 accepts `'bluesky'` in `config.allowedSocials`. The See All Methods → Bluesky flow on waap.xyz was verified to open the handle prompt. Apps that set `allowedSocials` must include `'bluesky'` and enable social login.
 
-Provider support must be validated against the exact web SDK version. The current official WaaP web docs example does not list Bluesky, while separate React Native SDK docs do. Do not remove or assume support for Bluesky based only on that difference. See ToDo.md for the version investigation and migration gate.
+This confirmation resolves the prior uncertainty caused by Bluesky being omitted from documentation examples. The starter still pins SDK 1.2.0; upgrading to 2.4.2 is a separate dependency migration that requires npm lockfile regeneration and tests. See [the confirmation record](waap-bluesky-confirmation-2026-12-01.md) and [ToDo.md](ToDo.md).
 
 ## Integration targets
 

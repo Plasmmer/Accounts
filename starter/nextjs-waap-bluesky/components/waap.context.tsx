@@ -6,9 +6,11 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import {
+  bootstrapAccountForAddress,
   connectWaaP,
   disconnectWaaP,
   fetchAccountBootstrap,
@@ -36,40 +38,67 @@ export function WaaPProvider({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [bootstrap, setBootstrap] = useState<AccountBootstrapResponse | null>(null);
 
-  const refreshBootstrap = useCallback(async () => {
+  // A generation counter prevents an older provider request from overwriting
+  // a newer account selection, logout, disconnect, or component unmount.
+  const bootstrapGenerationRef = useRef(0);
+  const mountedRef = useRef(false);
+
+  const refreshBootstrap = useCallback(async (preferredAddress?: string) => {
+    const generation = ++bootstrapGenerationRef.current;
+
     try {
-      const account = await fetchAccountBootstrap();
+      const account = preferredAddress
+        ? bootstrapAccountForAddress(preferredAddress)
+        : await fetchAccountBootstrap();
+
+      if (!mountedRef.current || generation !== bootstrapGenerationRef.current) {
+        return;
+      }
+
       setBootstrap(account);
       setAddress(account.address);
       setIsConnected(Boolean(account.address));
       setStatus(account.address ? 'connected' : 'idle');
       setError(null);
     } catch (cause) {
+      if (!mountedRef.current || generation !== bootstrapGenerationRef.current) {
+        return;
+      }
+
       setStatus('error');
       setError(cause instanceof Error ? cause.message : 'Could not load the local account');
     }
   }, []);
 
   const connect = useCallback(async () => {
+    // Invalidate any page-load/event bootstrap before opening the login modal.
+    bootstrapGenerationRef.current += 1;
+
     try {
       setStatus('connecting');
       setError(null);
 
       const accounts = await connectWaaP();
       if (!accounts[0]) {
-        setStatus('idle');
+        // A cancelled login is not an error and must not erase an existing session.
+        setStatus(isConnected ? 'connected' : 'idle');
         return;
       }
 
-      // Complete the local account bootstrap immediately after WaaP login.
-      await refreshBootstrap();
+      // Use the exact address returned by eth_requestAccounts. Do not issue a
+      // second provider request that could race with a wallet/account change.
+      await refreshBootstrap(accounts[0]);
     } catch (cause) {
+      if (!mountedRef.current) return;
       setStatus('error');
       setError(cause instanceof Error ? cause.message : 'WaaP authentication failed');
     }
-  }, [refreshBootstrap]);
+  }, [isConnected, refreshBootstrap]);
 
   const logout = useCallback(async () => {
+    // Prevent a pending provider read from restoring state while logout is in flight.
+    bootstrapGenerationRef.current += 1;
+
     try {
       await disconnectWaaP();
       setIsConnected(false);
@@ -78,27 +107,48 @@ export function WaaPProvider({ children }: { children: React.ReactNode }) {
       setStatus('idle');
       setError(null);
     } catch (cause) {
+      if (!mountedRef.current) return;
       setStatus('error');
       setError(cause instanceof Error ? cause.message : 'WaaP logout failed');
     }
   }, []);
 
   useEffect(() => {
-    let active = true;
+    mountedRef.current = true;
+    let provider: ReturnType<typeof getWaaPProvider> | undefined;
 
     const clearDisconnectedState = () => {
-      if (!active) return;
+      if (!mountedRef.current) return;
+      bootstrapGenerationRef.current += 1;
       setIsConnected(false);
       setAddress(null);
       setBootstrap(null);
       setStatus('idle');
+      setError(null);
     };
 
-    const syncAccounts = () => {
-      if (active) void refreshBootstrap();
-    };
+    const syncAccounts = (...args: unknown[]) => {
+      if (!mountedRef.current) return;
 
-    let provider: ReturnType<typeof getWaaPProvider> | undefined;
+      // EIP-1193 accountsChanged carries the new addresses. Use that exact
+      // value instead of issuing another request that could race or prompt.
+      const changedAccounts = args[0];
+      if (Array.isArray(changedAccounts)) {
+        const nextAddress = changedAccounts.find(
+          (account): account is string => typeof account === 'string',
+        );
+
+        if (!nextAddress) {
+          clearDisconnectedState();
+          return;
+        }
+
+        void refreshBootstrap(nextAddress);
+        return;
+      }
+
+      void refreshBootstrap();
+    };
 
     try {
       provider = getWaaPProvider();
@@ -113,7 +163,8 @@ export function WaaPProvider({ children }: { children: React.ReactNode }) {
     }
 
     return () => {
-      active = false;
+      mountedRef.current = false;
+      bootstrapGenerationRef.current += 1;
       provider?.removeListener?.('accountsChanged', syncAccounts);
       provider?.removeListener?.('chainChanged', syncAccounts);
       provider?.removeListener?.('connect', syncAccounts);
