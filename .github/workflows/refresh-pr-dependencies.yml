@@ -11,7 +11,7 @@ on:
       - "starter/nextjs-waap-bluesky/package-lock.json"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   refresh:
@@ -41,6 +41,16 @@ jobs:
           path: starter/nextjs-waap-bluesky/package-lock.json
           if-no-files-found: error
           retention-days: 7
+
+      - name: Commit regenerated lockfile
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'build(accounts): regenerate lockfile for x402 peers'
+            git push
+          fi
 
       - name: Install from regenerated lockfile
         run: npm ci
