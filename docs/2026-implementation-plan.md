@@ -12,7 +12,7 @@ The v0 implementation deliberately does not include a Plasmmer backend, hosted d
 - Configure the selected social authentication methods.
 - Request wallet accounts through EIP-1193.
 - Store a local account record per full normalized EVM address.
-- Restore the local record after reload when WaaP exposes an existing account.
+- Restore a previous WaaP connection on page load using the documented `eth_requestAccounts` auto-connect behavior.
 - Listen to provider account, chain, connection, and disconnection events.
 - Explain local persistence and trust limits in the UI and README.
 
@@ -23,13 +23,15 @@ The v0 implementation deliberately does not include a Plasmmer backend, hosted d
 - Two different wallet addresses never share the same local account ID.
 - A page reload restores available provider state.
 - A provider account change loads the matching local record.
-- Logout clears the app state and follows the pinned WaaP SDK's logout behavior.
+- Logout clears app state and follows the pinned WaaP SDK's logout behavior.
+- A cancelled WaaP login does not proceed to request wallet accounts.
 
 ## Phase 2 — Compatibility and quality
 
-- Verify social-provider support against the exact WaaP web SDK version.
+- Migrate the starter from WaaP web SDK 1.2.0 to 2.4.2 after regenerating the npm lockfile. WaaP support confirmed on December 1, 2026 that Bluesky remains available in production and is accepted by SDK 2.4.2 when social login is enabled and `allowedSocials` includes `'bluesky'`.
+- Patch Next.js 15.5.15 to at least 15.5.29 on the 15.x maintenance line; keep the Next.js 16 migration separate.
 - Add unit and browser tests for local account lifecycle and provider events.
-- Add CI for typecheck, lint, build, and tests.
+- Keep CI running tests, typecheck, and production build on every PR.
 - Refresh dependencies with a regenerated lockfile.
 - Document the local-only boundary for every downstream integration.
 
@@ -53,4 +55,4 @@ This phase requires a separate product decision and is not required for v0:
 
 ## Dependency note
 
-The current starter pins Next.js 15.5.15, React 18.3.1, and WaaP SDK 1.2.0. Dependency refresh is tracked in ToDo.md, because the WaaP 2.x web-provider migration must be validated against the Bluesky requirement and lockfile regeneration must be performed with npm rather than by hand.
+The starter remains pinned to WaaP SDK 1.2.0, Next.js 15.5.15, and React 18.3.1 until npm can regenerate the lockfile and the dependency changes can be validated. The Bluesky compatibility question is no longer open: WaaP support confirmed web SDK 2.4.2 accepts the provider. Dependency updates must not be performed by hand-editing `package-lock.json`.
