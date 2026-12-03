@@ -21,7 +21,7 @@ import {
 type WaaPContextValue = {
   isConnected: boolean;
   address: string | null;
-  status: 'idle' | 'connecting' | 'connected' | 'error';
+  status: 'idle' | 'connecting' | 'authenticated' | 'connected' | 'error';
   error: string | null;
   bootstrap: AccountBootstrapResponse | null;
   connect: () => Promise<void>;
@@ -65,7 +65,9 @@ export function WaaPProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      setStatus('error');
+      // A successful social login must not be relabelled as a failed
+      // authentication merely because local wallet bootstrap failed.
+      setStatus(preferredAddress ? 'authenticated' : 'error');
       setError(cause instanceof Error ? cause.message : 'Could not load the local account');
     }
   }, []);
@@ -84,6 +86,10 @@ export function WaaPProvider({ children }: { children: React.ReactNode }) {
         setStatus(isConnected ? 'connected' : 'idle');
         return;
       }
+
+      // The WaaP login() flow returned successfully. Keep that fact separate
+      // from the later local account/address validation step.
+      setStatus('authenticated');
 
       // Use the exact address returned by eth_requestAccounts. Do not issue a
       // second provider request that could race with a wallet/account change.
