@@ -6,13 +6,21 @@ This starter intentionally has **no Plasmmer backend**. WaaP provides the wallet
 
 - Uses WaaP SDK 2.4.2's EIP-1193 provider returned by `initWaaP`.
 - Enables social authentication and configures Google plus Bluesky.
-- Opens WaaP authentication through `eth_requestAccounts`; WaaP decides whether the user is new or returning.
+- Opens WaaP authentication through `login()`, then requests EVM accounts with `eth_requestAccounts`.
+- WaaP decides whether the user is new or returning; this client does not pretend that signup and login are separate WaaP SDK operations.
 - Uses WaaP's documented `eth_requestAccounts` auto-connect behavior on page load.
-- Requests EVM accounts after an interactive login and restores an existing connection through WaaP.
 - Automatically creates or restores a local account record after connection and when the provider reports account changes.
 - Uses a collision-resistant browser-local account ID, unique per wallet address in this browser profile.
-- Migrates legacy local records that were keyed by `getLoginMethod()` when their stored address is valid, replacing the old shared ID.
 - Ignores stale asynchronous bootstrap responses after newer requests, logout, disconnect, or unmount.
+- Presents a responsive Plasmmer Accounts sign-in page with a professional, accessible layout.
+
+## WaaP Passkey entry
+
+WaaP support clarified on December 3, 2026 that production Passkey currently acts as a second factor for an account. The standalone **"Sign in with a passkey"** entry can therefore mislead users who have not enrolled a passkey.
+
+The starter temporarily hides only that exact entry in the WaaP modal using a client-side MutationObserver. Google and Bluesky remain enabled. Other Passkey wording is deliberately not hidden, so a legitimate second-factor prompt is not silently suppressed.
+
+This is a DOM-level compatibility workaround, not a WaaP-supported configuration setting. It should be removed when WaaP exposes an official option to control the standalone Passkey entry. If WaaP changes its modal markup or renders the control inside an isolated iframe/shadow root, this filter may need to be adapted.
 
 ## Important scope and trust limits
 
@@ -37,13 +45,14 @@ No Plasmmer backend environment variables are required.
 ## Core integration files
 
 - `components/waap.context.tsx` — React state, provider events, automatic restoration, and stale-request protection.
+- `components/waap-passkey-entry-filter.tsx` — temporary, narrowly scoped filter for the misleading standalone Passkey entry.
 - `lib/identity.ts` — WaaP initialization and browser-local account records.
 - `lib/local-accounts-core.ts` — storage normalization and account isolation logic, kept independent for unit testing.
 - `types/waap-window.d.ts` — TypeScript declaration for `window.waap`.
 
 ## Provider configuration
 
-The starter is being upgraded to WaaP SDK 2.4.2 and Next.js 15.5.29. The v2 integration uses the provider returned directly by `initWaaP`, requests accounts through EIP-1193, and releases the provider with `destroy()`.
+The starter uses WaaP SDK 2.4.2 and Next.js 15.5.29. The v2 integration uses the provider returned directly by `initWaaP`, requests accounts through EIP-1193, and releases the provider with `destroy()`.
 
 On December 1, 2026, WaaP support confirmed that Bluesky remains available in production and that the published `@human.tech/waap-sdk` 2.4.2 accepts `'bluesky'` in `config.allowedSocials`. The See All Methods → Bluesky option on waap.xyz was verified to open the handle prompt. Social login must be enabled, and applications with an explicit `allowedSocials` list must include `'bluesky'`. This corrects the earlier uncertainty caused by its omission from current web documentation examples.
 
