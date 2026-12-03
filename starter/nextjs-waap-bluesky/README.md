@@ -77,3 +77,8 @@ The site is static at runtime. WaaP connects directly from the browser; there is
     npm run build
 
 CI runs these checks for pull requests and pushes to `main`. There is not yet a standalone ESLint/Biome configuration; the old `next lint` script was removed because it prompted for an interactive setup instead of providing a reproducible lint check.
+
+
+### Typeface attribution
+
+The Sui Generis V2 typeface is by [OnlineWebFonts](https://www.onlinewebfonts.com) and is used under the [Creative Commons Attribution 3.0 License](https://creativecommons.org/licenses/by/3.0/).

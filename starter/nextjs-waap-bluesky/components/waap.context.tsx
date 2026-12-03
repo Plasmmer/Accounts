@@ -21,7 +21,7 @@ import {
 type WaaPContextValue = {
   isConnected: boolean;
   address: string | null;
-  status: 'idle' | 'connecting' | 'connected' | 'error';
+  status: 'idle' | 'connecting' | 'authenticated' | 'connected' | 'error';
   error: string | null;
   bootstrap: AccountBootstrapResponse | null;
   connect: () => Promise<void>;
@@ -42,6 +42,7 @@ export function WaaPProvider({ children }: { children: React.ReactNode }) {
   // a newer account selection, logout, disconnect, or component unmount.
   const bootstrapGenerationRef = useRef(0);
   const mountedRef = useRef(false);
+  const authenticatedRef = useRef(false);
 
   const refreshBootstrap = useCallback(async (preferredAddress?: string) => {
     const generation = ++bootstrapGenerationRef.current;
@@ -59,13 +60,16 @@ export function WaaPProvider({ children }: { children: React.ReactNode }) {
       setAddress(account.address);
       setIsConnected(Boolean(account.address));
       setStatus(account.address ? 'connected' : 'idle');
+      authenticatedRef.current = Boolean(account.address);
       setError(null);
     } catch (cause) {
       if (!mountedRef.current || generation !== bootstrapGenerationRef.current) {
         return;
       }
 
-      setStatus('error');
+      // A successful social login must not be relabelled as a failed
+      // authentication merely because local wallet bootstrap failed.
+      setStatus(authenticatedRef.current || preferredAddress ? 'authenticated' : 'error');
       setError(cause instanceof Error ? cause.message : 'Could not load the local account');
     }
   }, []);
@@ -85,11 +89,30 @@ export function WaaPProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
+      // The WaaP login() flow returned successfully. Keep that fact separate
+      // from the later local account/address validation step.
+      authenticatedRef.current = true;
+      setStatus('authenticated');
+
       // Use the exact address returned by eth_requestAccounts. Do not issue a
       // second provider request that could race with a wallet/account change.
       await refreshBootstrap(accounts[0]);
     } catch (cause) {
       if (!mountedRef.current) return;
+
+      const authenticationCompleted =
+        Boolean(cause) &&
+        typeof cause === 'object' &&
+        'authenticationCompleted' in cause &&
+        (cause as { authenticationCompleted?: unknown }).authenticationCompleted === true;
+
+      if (authenticationCompleted) {
+        authenticatedRef.current = true;
+        setStatus('authenticated');
+        setError(cause instanceof Error ? cause.message : 'WaaP authenticated, but wallet retrieval failed');
+        return;
+      }
+
       setStatus('error');
       setError(cause instanceof Error ? cause.message : 'WaaP authentication failed');
     }
@@ -101,6 +124,7 @@ export function WaaPProvider({ children }: { children: React.ReactNode }) {
 
     try {
       await disconnectWaaP();
+      authenticatedRef.current = false;
       setIsConnected(false);
       setAddress(null);
       setBootstrap(null);
@@ -120,6 +144,7 @@ export function WaaPProvider({ children }: { children: React.ReactNode }) {
     const clearDisconnectedState = () => {
       if (!mountedRef.current) return;
       bootstrapGenerationRef.current += 1;
+      authenticatedRef.current = false;
       setIsConnected(false);
       setAddress(null);
       setBootstrap(null);
@@ -143,6 +168,7 @@ export function WaaPProvider({ children }: { children: React.ReactNode }) {
           return;
         }
 
+        authenticatedRef.current = true;
         void refreshBootstrap(nextAddress);
         return;
       }

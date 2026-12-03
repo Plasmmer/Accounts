@@ -250,3 +250,103 @@ button { font: inherit; }
   .accounts-card { border-radius: 19px; }
   .accounts-footer { font-size: 11px; }
 }
+
+
+/* Plasmmer lesbian-green identity, adapted from Plasmmer.github.io. */
+:root {
+  color-scheme: light;
+  --ink: #123326;
+  --muted: #547064;
+  --line: rgba(0, 107, 60, .16);
+  --surface: rgba(250, 255, 250, .88);
+  --canvas: #e5f2e7;
+  --accent: #008f52;
+  --accent-dark: #006b3c;
+  --success: #087443;
+  --danger: #b42318;
+  --shadow: 0 24px 70px rgba(0, 65, 35, .13);
+  --plasmmer-green: #008f52;
+  --plasmmer-green-deep: #006b3c;
+  --plasmmer-green-dark: #004d2b;
+  --plasmmer-mint: #d9f5e1;
+  --plasmmer-lime: #dfff9b;
+}
+
+body {
+  position: relative;
+  isolation: isolate;
+  background: #e5f2e7;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 12% 8%, rgba(190, 255, 207, .62), transparent 42%),
+    radial-gradient(ellipse at 88% 16%, rgba(139, 238, 190, .38), transparent 39%),
+    radial-gradient(ellipse at 52% 94%, rgba(222, 255, 161, .42), transparent 48%),
+    linear-gradient(135deg, #e1f0e3 0%, #eaf5e9 48%, #dcefe1 100%);
+  background-attachment: fixed;
+  mix-blend-mode: screen;
+}
+
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: .13;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.42'/%3E%3C/svg%3E");
+}
+
+.accounts-brand { color: var(--ink); }
+.accounts-brand-mark {
+  background: linear-gradient(145deg, #00b86b, #006b3c);
+  box-shadow: 0 7px 18px rgba(0, 107, 60, .24);
+}
+.accounts-card {
+  border-color: rgba(0, 107, 60, .15);
+  background: rgba(250, 255, 250, .88);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+.accounts-eyebrow { color: var(--plasmmer-green-deep); }
+.accounts-primary {
+  background: var(--plasmmer-green);
+  box-shadow: 0 8px 18px rgba(0, 143, 82, .20);
+}
+.accounts-primary:hover:not(:disabled) {
+  background: var(--plasmmer-green-deep);
+  box-shadow: 0 11px 22px rgba(0, 107, 60, .25);
+}
+.accounts-primary:focus-visible, .accounts-secondary:focus-visible {
+  outline-color: rgba(0, 143, 82, .3);
+}
+.accounts-secondary {
+  border-color: var(--line);
+  background: rgba(255, 255, 255, .78);
+  color: #294b3b;
+}
+.accounts-secondary:hover:not(:disabled) { background: #edf8ef; }
+.accounts-connected {
+  border-color: #c5e8d1;
+  background: #effaf2;
+  color: var(--success);
+}
+.accounts-footer { border-top-color: rgba(0, 107, 60, .16); }
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { background-attachment: scroll; }
+}
+
+
+/* Sui Generis V2 display typography. */
+.accounts-brand,
+.accounts-card h1 {
+  font-family: var(--font-sui-generis), Inter, ui-sans-serif, system-ui, sans-serif;
+}
