@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 type AccountDashboardProps = {
   mode: 'authenticated' | 'testdrive';
@@ -21,7 +21,7 @@ const sections = [
 
 type Section = (typeof sections)[number][0];
 
-function Source({ kind, children }: { kind: 'REAL' | 'MOCK' | 'PARTIAL'; children?: React.ReactNode }) {
+function Source({ kind, children }: { kind: 'REAL' | 'MOCK' | 'PARTIAL'; children?: ReactNode }) {
   return <span className={`account-source account-source-${kind.toLowerCase()}`} title={kind === 'REAL' ? 'Read from the current WaaP session' : kind === 'MOCK' ? 'Demonstration data; not connected to a live service' : 'A mix of live session data and demonstration content'}>{kind}{children ? ` · ${children}` : ''}</span>;
 }
 
