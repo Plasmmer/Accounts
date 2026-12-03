@@ -50,7 +50,7 @@ export default function Home() {
 
             <div className="accounts-status">
               <span>Account status</span>
-              <strong>{status === 'authenticated' ? 'Authenticated · wallet pending' : status}</strong>
+              <strong>{status}</strong>
             </div>
             {error ? <p className="accounts-error" role="alert">{error}</p> : null}
             {isConnected && address ? (
