@@ -79,3 +79,16 @@ CI runs these checks for pull requests and pushes to `main`. There is not yet a 
 ### Typeface attribution
 
 The Sui Generis V2 typeface is by [OnlineWebFonts](https://www.onlinewebfonts.com) and is used under the [Creative Commons Attribution 3.0 License](https://creativecommons.org/licenses/by/3.0/).
+
+
+## Post-login dashboard and Testdrive
+
+After a successful WaaP authentication, the home page opens the restored Plasmmer account dashboard. The **Testdrive login** button opens the same sections with a fictional session and sample wallet address. Both modes expose the historical February 2026 dashboard concepts: identity, settings, subscriptions/integrations, Human Passport, OpenClawd agents, app-access consent, and family/dependant management.
+
+Every displayed section identifies its data source:
+
+- **REAL** — returned by the current WaaP session (authentication state and, when available, the EVM address).
+- **PARTIAL** — the session is real, but the requested profile field or integration is not available from the current adapter.
+- **MOCK** — illustrative data or a UI concept only; it is not fetched, persisted, attested, or enforced.
+
+Human Passport scores, subscription status, agent status, app-consent requests, family records, and settings remain MOCK until their respective services and secure persistence/authorization flows are implemented. Preview-only actions are disabled. Testdrive never authenticates, connects a wallet, or mutates a real account.
